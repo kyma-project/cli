@@ -3,10 +3,9 @@
 set -e
 
 TMPDIR=${TMPDIR:-/tmp}
-CLI_TMPDIR=${TMPDIR}/cli-$(date "+%Y-%m-%d_%H:%M:%S")
 
 echo "creating tmp dir..."
-mkdir -p ${CLI_TMPDIR}
+CLI_TMPDIR=$(mktemp -d "${TMPDIR}/cli-XXXXXXXXXX")
 
 DIST=$(uname -s)
 ARCH=$(uname -m)
