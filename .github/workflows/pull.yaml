@@ -25,7 +25,7 @@ jobs:
       - uses: ./.github/actions/ensure-pack
       - name: build kyma binary
         run: make build
-      - uses: kyma-project/serverless/.github/actions/create-k3d-cluster@9e8c091842e5c884e1770ef0bcc5b4b4d2894b74
+      - uses: kyma-project/manager-toolkit/.github/actions/create-k3d-cluster@975cd6719564a142a81075c34117d3ded7be1597 # main
       - name: test
         run: make -C tests/k3d e2e-test
       - name: collect cluster info
