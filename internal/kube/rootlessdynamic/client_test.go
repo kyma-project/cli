@@ -399,54 +399,54 @@ func Test_RemoveMany(t *testing.T) {
 
 func fixSecretObjectAndApiResource() (*unstructured.Unstructured, *metav1.APIResourceList) {
 	return &unstructured.Unstructured{
-			Object: map[string]interface{}{
-				"apiVersion": "v1",
-				"kind":       "Secret",
-				"metadata": map[string]interface{}{
-					"name":      "test",
-					"namespace": "kyma-system",
-				},
-				"data": map[string]interface{}{
-					"key": "value",
-				},
+		Object: map[string]interface{}{
+			"apiVersion": "v1",
+			"kind":       "Secret",
+			"metadata": map[string]interface{}{
+				"name":      "test",
+				"namespace": "kyma-system",
 			},
-		}, &metav1.APIResourceList{
-			GroupVersion: "v1",
-			APIResources: []metav1.APIResource{
-				{
-					Group:        "",
-					Version:      "v1",
-					Kind:         "Secret",
-					SingularName: "secret",
-					Name:         "secrets",
-					Namespaced:   true,
-				},
+			"data": map[string]interface{}{
+				"key": "value",
 			},
-		}
+		},
+	}, &metav1.APIResourceList{
+		GroupVersion: "v1",
+		APIResources: []metav1.APIResource{
+			{
+				Group:        "",
+				Version:      "v1",
+				Kind:         "Secret",
+				SingularName: "secret",
+				Name:         "secrets",
+				Namespaced:   true,
+			},
+		},
+	}
 }
 
 func fixClusterRoleObjectAndApiResource() (*unstructured.Unstructured, *metav1.APIResourceList) {
 	return &unstructured.Unstructured{
-			Object: map[string]interface{}{
-				"apiVersion": "rbac.authorization.k8s.io/v1",
-				"kind":       "ClusterRole",
-				"metadata": map[string]interface{}{
-					"name": "test",
-				},
+		Object: map[string]interface{}{
+			"apiVersion": "rbac.authorization.k8s.io/v1",
+			"kind":       "ClusterRole",
+			"metadata": map[string]interface{}{
+				"name": "test",
 			},
-		}, &metav1.APIResourceList{
-			GroupVersion: "rbac.authorization.k8s.io/v1",
-			APIResources: []metav1.APIResource{
-				{
-					Group:        "rbac.authorization.k8s.io",
-					Version:      "v1",
-					Kind:         "ClusterRole",
-					SingularName: "clusterrole",
-					Name:         "clusterroles",
-					Namespaced:   false,
-				},
+		},
+	}, &metav1.APIResourceList{
+		GroupVersion: "rbac.authorization.k8s.io/v1",
+		APIResources: []metav1.APIResource{
+			{
+				Group:        "rbac.authorization.k8s.io",
+				Version:      "v1",
+				Kind:         "ClusterRole",
+				SingularName: "clusterrole",
+				Name:         "clusterroles",
+				Namespaced:   false,
 			},
-		}
+		},
+	}
 }
 
 func fixRootlessDynamic(dynamic dynamic.Interface, apiResources []*metav1.APIResourceList) Interface {
