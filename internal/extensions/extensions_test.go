@@ -383,3 +383,15 @@ func (f *fakeKubeClientConfig) GetKubeClientWithClierr() (kube.Client, clierror.
 func toPtr[T any](v T) *T {
 	return &v
 }
+
+func Test_AddCmdPersistentFlags_deprecatedHiddenFlags(t *testing.T) {
+	cmd := &cobra.Command{Use: "kyma"}
+	AddCmdPersistentFlags(cmd)
+
+	for _, name := range []string{"skip-extensions", "show-extensions-error"} {
+		flag := cmd.PersistentFlags().Lookup(name)
+		require.NotNil(t, flag, "flag %q must still be registered so existing invocations keep parsing", name)
+		require.True(t, flag.Hidden, "flag %q must be hidden from help", name)
+		require.NotEmpty(t, flag.Deprecated, "flag %q must be marked deprecated", name)
+	}
+}
