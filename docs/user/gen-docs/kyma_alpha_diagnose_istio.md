@@ -31,17 +31,15 @@ kyma alpha diagnose istio [flags]
 ## Flags
 
 ```text
-  -A, --all-namespaces          Analyzes all namespaces
-  -f, --format string           Output format (possible values: json, yaml)
-      --level string            Output message level (possible values: info, warning, error) (default "warning")
-  -n, --namespace string        The namespace that the workload instances belongs to
-  -o, --output string           Path to the diagnostic output file. If not provided the output is printed to stdout
-      --timeout duration        Timeout for diagnosis (default "30s")
-      --context string          The name of the kubeconfig context to use
-  -h, --help                    Help for the command
-      --kubeconfig string       Path to the Kyma kubeconfig file
-      --show-extensions-error   Prints a possible error when fetching extensions fails
-      --skip-extensions         Skips fetching extensions from the target Kyma environment
+  -A, --all-namespaces      Analyzes all namespaces
+  -f, --format string       Output format (possible values: json, yaml)
+      --level string        Output message level (possible values: info, warning, error) (default "warning")
+  -n, --namespace string    The namespace that the workload instances belongs to
+  -o, --output string       Path to the diagnostic output file. If not provided the output is printed to stdout
+      --timeout duration    Timeout for diagnosis (default "30s")
+      --context string      The name of the kubeconfig context to use
+  -h, --help                Help for the command
+      --kubeconfig string   Path to the Kyma kubeconfig file
 ```
 
 ## See also
