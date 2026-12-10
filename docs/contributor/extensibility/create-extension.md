@@ -1,5 +1,8 @@
 # Create Extension
 
+> [!CAUTION]
+> Cluster-sourced extensions are disabled. Kyma CLI no longer loads extension ConfigMaps from the cluster, so the steps in this tutorial do not add commands to the CLI. The tutorial is kept as a reference for the retained extension mechanism. For details, see [Extensibility in Kyma CLI](./README.md).
+
 > [!NOTE]
 > This feature is experimental and works only with the [Kyma CLI nightly build](../../user/README.md#nightly-build)
 
@@ -50,8 +53,6 @@ The extension provides the main command (command group) `configmap`, which print
     Global Flags:
     -h, --help                    Help for the command
         --kubeconfig string       Path to the Kyma kubeconfig file
-        --show-extensions-error   Prints a possible error when fetching extensions fails
-        --skip-extensions         Skip fetching extensions from the cluster
     ```
 
 3. Update your extension with the `create` command. With it, you can create an empty ConfigMap with no data field using [the resource_create action](./actions.md#resource_create) and define its configuration under the `with` field:

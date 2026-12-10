@@ -1,10 +1,15 @@
 # Extensibility in Kyma CLI
 
+> ### Caution:
+> Cluster-sourced extensions are disabled. Kyma CLI no longer lists or loads extension ConfigMaps from the target cluster, because any user who can create a ConfigMap in any namespace could inject commands into every other user's CLI. Until a trust model exists, the extensions that shipped this way are compiled into the CLI as built-in commands instead.
+>
+> The `function` (serverless) and `registry` (docker-registry) command groups are built-in. Each group is shown only when its module is installed and usable on the target cluster, detected by the module's own custom resource reporting a `Ready` or `Warning` state. The extensibility mechanism described here is kept in the code so that cluster-sourced extensions can be re-enabled later with a proper trust model.
+
 ## Overview
 
-Like any other CLI, Kyma CLI compiles every functionality into its binary. With the Kyma CLI extensibility feature, you can create module-oriented functionality that is versioned and kept together with the module in a cluster. With this feature, you can extend the CLI with resource-oriented commands to manage your module resources or with module-oriented commands that allow for interaction with a module.
+Like any other CLI, Kyma CLI compiles every functionality into its binary. The Kyma CLI extensibility feature defines module-oriented functionality as a command tree that the CLI turns into commands. You can extend the CLI with resource-oriented commands to manage your module resources, or with module-oriented commands that allow for interaction with a module.
 
-Extensions can be added by creating a ConfigMap with the expected label and data in the expected format (see [ConfigMap](./README.md#configmap)). The CLI binary with access to listing ConfigMaps in a cluster fetches all extensions from it when run and builds additional commands based on them.
+Originally, an extension was added by creating a ConfigMap with the expected label and data in the expected format (see [ConfigMap](./README.md#configmap)), and the CLI fetched all such ConfigMaps from the cluster at runtime. Cluster-sourced extensions are now disabled, and the serverless and docker-registry extensions are shipped as built-in commands compiled into the CLI. The command-tree format described in this document is unchanged and still defines those built-in commands.
 
 All commands built from extensions can be accessed under the `kyma` commands group.
 
@@ -18,18 +23,24 @@ In addition, you don't need to migrate extensions on the CLI code side. If the t
 
 ### Concept diagram
 
+The following diagram shows the original cluster-sourced flow, which is currently disabled:
+
 ![cli-extensibility.svg](./assets/cli-extensibility.svg)
 
-Steps:
+With built-in extensions, the CLI no longer loads ConfigMaps from the cluster. Instead, it runs the following steps:
 
-1. Run the CLI binary (for example `kyma function create`)
-2. Load all ConfigMaps extensions from the cluster
-3. Build new commands based on ConfigMaps
-4. Execute the desired command
+1. Run the CLI binary, for example, `kyma function create`.
+2. Read the built-in extension definitions compiled into the CLI.
+3. For each definition, check whether its module is installed and usable by reading the module's custom resource state.
+4. Build the commands for every module that reports a `Ready` or `Warning` state.
+5. Run the command.
 
 ## ConfigMap
 
-The extension is defined and enabled with the proper ConfigMap deployed in a cluster that CLI has access to (for example, by exporting the `KUBECONFIG` env or passing the correct argument to the `--kubeconfig` flag). The ConfigMap can have any name and be located in any namespace, but must contain the `kyma-cli/extension: commands` and `kyma-cli/extension-version: v1` labels, and the `kyma-commands.yaml` data key with the correct extension configuration. For example:
+> ### Note:
+> Loading extensions from cluster ConfigMaps is disabled. This section documents the retained mechanism. The serverless and docker-registry extension definitions are now embedded in the CLI; see the built-in definitions in [the `builtins` package](https://github.com/kyma-project/cli/tree/main/internal/extensions/builtins).
+
+A cluster-sourced extension is defined and enabled with the proper ConfigMap deployed in a cluster that the CLI has access to (for example, by exporting the `KUBECONFIG` environment variable or passing the correct argument to the `--kubeconfig` flag). The ConfigMap can have any name and be located in any namespace, but must contain the `kyma-cli/extension: commands` and `kyma-cli/extension-version: v1` labels, and the `kyma-commands.yaml` data key with the correct extension configuration. For example:
 
 ```yaml
 apiVersion: v1
