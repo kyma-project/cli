@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"os"
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/kyma-project/cli.v3/internal/cmdcommon"
+	"github.com/kyma-project/cli.v3/internal/extensions/builtins"
 	"github.com/kyma-project/cli.v3/internal/extensions/errors"
 	"github.com/kyma-project/cli.v3/internal/extensions/types"
+	"github.com/kyma-project/cli.v3/internal/kube"
 	"github.com/kyma-project/cli.v3/internal/out"
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
@@ -19,26 +19,25 @@ import (
 )
 
 type Builder struct {
-	extensions       []types.ConfigmapCommandExtension
+	kymaConfig       *cmdcommon.KymaConfig
+	builtins         []builtins.Builtin
 	extensionsErrors []error
 	printer          *out.Printer
 }
 
 func NewBuilder(kymaConfig *cmdcommon.KymaConfig) *Builder {
 	config := &Builder{
-		printer: out.Default,
+		kymaConfig: kymaConfig,
+		printer:    out.Default,
 	}
 
-	if getBoolFlagValue("--skip-extensions") {
-		// skip extensions fetching
-		return config
-	}
-
-	var err error
-	config.extensions, err = loadCommandExtensionsFromCluster(kymaConfig.Ctx, kymaConfig.KubeClientConfig)
-	if err != nil {
-		config.extensionsErrors = append(config.extensionsErrors, err)
-	}
+	// Extensions are no longer fetched from the target cluster (see issue #2983).
+	// They are shipped as built-in commands compiled into the CLI instead. The
+	// cluster-sourced loader is retained below, unused, so re-enabling it later
+	// with a proper trust model is a contained change.
+	builtins, parseErrors := builtins.Load()
+	config.builtins = builtins
+	config.extensionsErrors = append(config.extensionsErrors, parseErrors...)
 
 	return config
 }
@@ -60,45 +59,76 @@ func (b *Builder) DisplayWarnings() {
 		return
 	}
 
-	if len(b.extensionsErrors) > 0 && getBoolFlagValue("--show-extensions-error") {
-		// print error as warning if expected and continue
+	if len(b.extensionsErrors) > 0 {
 		b.printer.Errfln("Extensions Warning:\n%s\n", errors.NewList(b.extensionsErrors...).Error())
-	} else if len(b.extensionsErrors) > 0 {
-		b.printer.Errln("Extensions Warning:\nfailed to fetch all extensions from the target Kyma environment. Use the '--show-extensions-error' flag to see more details.\n")
 	}
 }
 
-// Build - compose extensions based on extensions configmaps from a cluster
-// any errors can be displayed by using the DisplayExtensionsErrors func
+// Build composes the built-in extension commands and adds them to parentCmd.
+// A command group is only added when its backing module is installed and usable
+// on the target cluster, detected by the module custom resource reporting a
+// Ready or Warning state. The check is defensive: when there is no cluster, the
+// cluster is unreachable, or the module/Kyma CRDs are absent, no built-in
+// commands are added and the CLI never fails or panics.
 func (b *Builder) Build(parentCmd *cobra.Command, availableActions types.ActionsMap) {
-	for _, cmExt := range b.extensions {
+	// Best-effort client. Any error means we cannot talk to a cluster, so no
+	// module can be detected as ready and no built-in command is shown.
+	client := b.kubeClient()
+
+	for _, ext := range b.builtins {
+		if !builtins.IsModuleReady(b.context(), client, ext.BackingGVK) {
+			// backing module not installed or not usable - hide this command group
+			continue
+		}
+
 		// validate
-		err := cmExt.Extension.Validate()
+		err := ext.Extension.Validate()
 		if err != nil {
 			b.extensionsErrors = append(b.extensionsErrors,
-				errors.Wrapf(err, "failed to validate extension from configmap '%s/%s'", cmExt.ConfigMapNamespace, cmExt.ConfigMapName))
+				errors.Wrapf(err, "failed to validate built-in extension '%s'", ext.Extension.Metadata.Name))
 			continue
 		}
 
 		// build final commands tree
-		command, err := buildCommand(cmExt.Extension, availableActions)
+		command, err := buildCommand(ext.Extension, availableActions)
 		if err != nil {
 			b.extensionsErrors = append(b.extensionsErrors,
-				errors.Wrapf(err, "failed to build extension from configmap '%s/%s'", cmExt.ConfigMapNamespace, cmExt.ConfigMapName))
+				errors.Wrapf(err, "failed to build built-in extension '%s'", ext.Extension.Metadata.Name))
 			continue
 		}
 
 		// check command duplicates
 		if hasCommand(parentCmd, command) {
 			b.extensionsErrors = append(b.extensionsErrors,
-				errors.Newf("failed to add extension from configmap '%s/%s': base command with name '%s' already exists",
-					cmExt.ConfigMapNamespace, cmExt.ConfigMapName, command.Name()))
+				errors.Newf("failed to add built-in extension '%s': base command with name '%s' already exists",
+					ext.Extension.Metadata.Name, command.Name()))
 			continue
 		}
 
 		// append extension command
 		parentCmd.AddCommand(command)
 	}
+}
+
+func (b *Builder) kubeClient() kube.Client {
+	if b.kymaConfig == nil {
+		return nil
+	}
+
+	client, err := b.kymaConfig.GetKubeClient()
+	if err != nil {
+		return nil
+	}
+
+	return client
+}
+
+func (b *Builder) context() context.Context {
+	if b.kymaConfig == nil {
+		return context.Background()
+	}
+
+	return b.kymaConfig.Ctx
 }
 
 func hasCommand(base *cobra.Command, cmd *cobra.Command) bool {
@@ -112,6 +142,12 @@ func hasCommand(base *cobra.Command, cmd *cobra.Command) bool {
 	return false
 }
 
+// loadCommandExtensionsFromCluster, listCommandExtenionConfigMaps and
+// parseRequiredField are retained (currently unused) so cluster-sourced
+// extensibility can be re-enabled later with a proper trust model as a contained
+// change, not a rewrite (see issue #2983).
+//
+//nolint:unused // retained for a future contained revert (#2983)
 func loadCommandExtensionsFromCluster(ctx context.Context, clientConfig cmdcommon.KubeClientConfig) ([]types.ConfigmapCommandExtension, error) {
 	var cms, cmsError = listCommandExtenionConfigMaps(ctx, clientConfig)
 	if cmsError != nil {
@@ -147,6 +183,7 @@ func loadCommandExtensionsFromCluster(ctx context.Context, clientConfig cmdcommo
 	return extensions, errors.NewList(parseErrors...)
 }
 
+//nolint:unused // retained for a future contained revert (#2983)
 func listCommandExtenionConfigMaps(ctx context.Context, clientConfig cmdcommon.KubeClientConfig) (*v1.ConfigMapList, error) {
 	client, clientErr := clientConfig.GetKubeClient()
 	if clientErr != nil {
@@ -164,6 +201,7 @@ func listCommandExtenionConfigMaps(ctx context.Context, clientConfig cmdcommon.K
 	return cms, nil
 }
 
+//nolint:unused // retained for a future contained revert (#2983)
 func parseRequiredField[T any](cmData map[string]string, cmKey string) (*T, error) {
 	dataBytes, ok := cmData[cmKey]
 	if !ok {
@@ -173,27 +211,6 @@ func parseRequiredField[T any](cmData map[string]string, cmKey string) (*T, erro
 	var data T
 	err := yaml.Unmarshal([]byte(dataBytes), &data)
 	return &data, err
-}
-
-// search os.Args manually to find if user pass given flag and return its value
-func getBoolFlagValue(flag string) bool {
-	for i, arg := range os.Args {
-		//example: --show-extensions-error true
-		if arg == flag && len(os.Args) > i+1 {
-
-			value, err := strconv.ParseBool(os.Args[i+1])
-			if err == nil {
-				return value
-			}
-		}
-
-		// example: --show-extensions-error or --show-extensions-error=true
-		if strings.HasPrefix(arg, flag) && !strings.Contains(arg, "false") {
-			return true
-		}
-	}
-
-	return false
 }
 
 // checks if one of given args is on the 2 possition of os.Args (first sub-command)
