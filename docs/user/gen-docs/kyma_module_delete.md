@@ -25,12 +25,10 @@ kyma module delete <module> [flags]
 ## Flags
 
 ```text
-      --auto-approve            Automatically approves module removal
-      --context string          The name of the kubeconfig context to use
-  -h, --help                    Help for the command
-      --kubeconfig string       Path to the Kyma kubeconfig file
-      --show-extensions-error   Prints a possible error when fetching extensions fails
-      --skip-extensions         Skips fetching extensions from the target Kyma environment
+      --auto-approve        Automatically approves module removal
+      --context string      The name of the kubeconfig context to use
+  -h, --help                Help for the command
+      --kubeconfig string   Path to the Kyma kubeconfig file
 ```
 
 ## See also

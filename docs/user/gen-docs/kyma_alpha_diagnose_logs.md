@@ -45,18 +45,16 @@ kyma alpha diagnose logs [flags]
 ## Flags
 
 ```text
-  -f, --format string           Output format (possible values: json, yaml)
-      --lines int64             Number of recent log lines to analyze per container (filters for error-level entries from these lines) (default "200")
-      --module stringSlice      Restrict to specific module(s). Can be used multiple times. When no value is present then logs from all Kyma CR modules are gathered (default "[]")
-  -o, --output string           Path to the diagnostic output file. If not provided the output is printed to stdout
-      --since duration          Log time range (e.g., 10m, 1h, 30s) (default "0s")
-      --strict                  Only display logs that conform to the structured format
-      --timeout duration        Timeout for log collection operations (default "30s")
-      --context string          The name of the kubeconfig context to use
-  -h, --help                    Help for the command
-      --kubeconfig string       Path to the Kyma kubeconfig file
-      --show-extensions-error   Prints a possible error when fetching extensions fails
-      --skip-extensions         Skips fetching extensions from the target Kyma environment
+  -f, --format string        Output format (possible values: json, yaml)
+      --lines int64          Number of recent log lines to analyze per container (filters for error-level entries from these lines) (default "200")
+      --module stringSlice   Restrict to specific module(s). Can be used multiple times. When no value is present then logs from all Kyma CR modules are gathered (default "[]")
+  -o, --output string        Path to the diagnostic output file. If not provided the output is printed to stdout
+      --since duration       Log time range (e.g., 10m, 1h, 30s) (default "0s")
+      --strict               Only display logs that conform to the structured format
+      --timeout duration     Timeout for log collection operations (default "30s")
+      --context string       The name of the kubeconfig context to use
+  -h, --help                 Help for the command
+      --kubeconfig string    Path to the Kyma kubeconfig file
 ```
 
 ## See also

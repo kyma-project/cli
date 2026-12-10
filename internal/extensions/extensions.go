@@ -47,6 +47,11 @@ func AddCmdPersistentFlags(cmd *cobra.Command) {
 	// these flags are not operational. it's only to print the help description, and the help cobra with validation
 	_ = cmd.PersistentFlags().Bool("skip-extensions", false, "Skips fetching extensions from the target Kyma environment")
 	_ = cmd.PersistentFlags().Bool("show-extensions-error", false, "Prints a possible error when fetching extensions fails")
+	// The flags are being retired. Keep them registered so existing invocations
+	// (for example in CI pipelines) keep parsing without error, but hide them
+	// from help and warn when they are used.
+	_ = cmd.PersistentFlags().MarkDeprecated("skip-extensions", "it will be removed in a future release")
+	_ = cmd.PersistentFlags().MarkDeprecated("show-extensions-error", "it will be removed in a future release")
 }
 
 func (b *Builder) DisplayWarnings() {
